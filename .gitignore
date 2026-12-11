@@ -1,0 +1,3 @@
+hyperfine/
+target/
+*.log
