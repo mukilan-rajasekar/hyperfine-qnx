@@ -20,6 +20,9 @@ qnxify() { # vendor a crate and make every target_os = "nto" gate also match tar
   echo "qnxified $c: $(grep -rl 'target_os = "qnx"' vendor/$c | wc -l) files"
 }
 for c in getrandom-0.4.3 $(cd "$REG" && ls -d rustix-1.* | sort -V | tail -1); do qnxify "$c"; done
+# platform-info: QNX's struct utsname has no GNU `domainname` field; add nto/qnx to the two exclusion lists
+rm -rf vendor/platform-info-2.2.0 && cp -r "$REG/platform-info-2.2.0" vendor/
+perl -pi -e 's/target_os = "haiku"$/target_os = "haiku",\n            target_os = "nto",\n            target_os = "qnx"/' vendor/platform-info-2.2.0/src/platform/unix.rs
 RUSTIX="$(ls -d vendor/rustix-1.* | head -1)"
 grep -q '^\[patch.crates-io\]' Cargo.toml || cat >> Cargo.toml <<EOF
 
@@ -27,6 +30,11 @@ grep -q '^\[patch.crates-io\]' Cargo.toml || cat >> Cargo.toml <<EOF
 [patch.crates-io]
 getrandom = { path = "vendor/getrandom-0.4.3" }
 rustix = { path = "$RUSTIX" }
+platform-info = { path = "vendor/platform-info-2.2.0" }
 EOF
+# write reviewable patch files (vendored crate vs crates.io original)
+mkdir -p "$ROOT/patches"
+for d in vendor/*/; do c=$(basename "$d"); diff -ruN -x .cargo-ok "$REG/$c" "vendor/$c" | sed "s#$REG/#a/#; s#vendor/#b/#" > "$ROOT/patches/$c.patch" || true; done
+git diff -- Cargo.toml > "$ROOT/patches/hyperfine-Cargo.toml.patch" || true
 cargo +nightly check -Zbuild-std=std,panic_abort --target x86_64-pc-qnx --release --message-format short 2>&1 | tee "$ROOT/check.log" | grep -E 'error' | sort | uniq -c | sort -rn | head -40
 echo "DONE (see check.log)"

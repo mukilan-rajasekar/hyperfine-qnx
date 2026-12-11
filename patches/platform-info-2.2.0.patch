@@ -1,0 +1,25 @@
+diff -ruN -x .cargo-ok a/platform-info-2.2.0/src/platform/unix.rs b/platform-info-2.2.0/src/platform/unix.rs
+--- a/platform-info-2.2.0/src/platform/unix.rs	2006-07-24 01:21:28.000000000 +0000
++++ b/platform-info-2.2.0/src/platform/unix.rs	2026-12-11 15:18:23.893099290 +0000
+@@ -135,7 +135,9 @@
+             target_os = "freebsd",
+             target_os = "openbsd",
+             target_os = "netbsd",
+-            target_os = "haiku"
++            target_os = "haiku",
++            target_os = "nto",
++            target_os = "qnx"
+         )))]
+         {
+             debug_struct = debug_struct.field("domainname", &oss_from_cstr(&self.0.domainname));
+@@ -173,7 +175,9 @@
+             target_os = "freebsd",
+             target_os = "openbsd",
+             target_os = "netbsd",
+-            target_os = "haiku"
++            target_os = "haiku",
++            target_os = "nto",
++            target_os = "qnx"
+         )))]
+         {
+             equal = equal && (self.0.domainname == other.0.domainname);
