@@ -1,3 +1,4 @@
 hyperfine/
 target/
 *.log
+dist/
