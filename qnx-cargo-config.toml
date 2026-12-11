@@ -1,0 +1,55 @@
+# .cargo/config.toml template for building Rust crates for QNX SDP 8.0 (x86_64 / aarch64)
+# Copy to <crate>/.cargo/config.toml. Requires: `source ~/qnx800/qnxsdp-env.sh` first (puts qcc/q++ on PATH,
+# sets QNX_HOST / QNX_TARGET), and a nightly toolchain with rust-src (tier-3 target, needs -Zbuild-std).
+#
+# Target names: current nightly (1.102, December 2026) calls SDP 8.0 `x86_64-pc-qnx` / `aarch64-unknown-qnx`
+# (cfg target_os = "qnx"). Older toolchains and the qnx-ports/rust qnx-1.90.0 fork use
+# `x86_64-pc-nto-qnx800` / `aarch64-unknown-nto-qnx800` (cfg target_os = "nto", target_env = "nto80").
+# Both spellings are configured below; pick one with --target.
+
+[unstable]
+build-std = ["std", "panic_abort"]
+
+# ---- SDP 8.0, new target names (current nightly) ----
+[target.x86_64-pc-qnx]
+linker = "qcc"
+ar = "ntox86_64-ar"
+rustflags = ["-C", "link-arg=-Vgcc_ntox86_64_cxx"]
+# If binaries fail with "syntax error ... unexpected" on the target, add: "-C", "relro_level=off"
+
+[target.aarch64-unknown-qnx]
+linker = "qcc"
+ar = "ntoaarch64-ar"
+rustflags = ["-C", "link-arg=-Vgcc_ntoaarch64le_cxx"]
+
+# ---- SDP 8.0, legacy target names (qnx-ports/rust qnx-1.90.0 fork, older nightlies) ----
+[target.x86_64-pc-nto-qnx800]
+linker = "qcc"
+ar = "ntox86_64-ar"
+rustflags = ["-C", "link-arg=-Vgcc_ntox86_64_cxx"]
+
+[target.aarch64-unknown-nto-qnx800]
+linker = "qcc"
+ar = "ntoaarch64-ar"
+rustflags = ["-C", "link-arg=-Vgcc_ntoaarch64le_cxx"]
+
+[env]
+# cc-rs (C code in build scripts) picks these up for the QNX targets
+CC_x86_64_pc_qnx = "qcc"
+CXX_x86_64_pc_qnx = "q++"
+CFLAGS_x86_64_pc_qnx = "-Vgcc_ntox86_64"
+CXXFLAGS_x86_64_pc_qnx = "-Vgcc_ntox86_64_cxx"
+AR_x86_64_pc_qnx = "ntox86_64-ar"
+CC_aarch64_unknown_qnx = "qcc"
+CXX_aarch64_unknown_qnx = "q++"
+CFLAGS_aarch64_unknown_qnx = "-Vgcc_ntoaarch64le"
+CXXFLAGS_aarch64_unknown_qnx = "-Vgcc_ntoaarch64le_cxx"
+AR_aarch64_unknown_qnx = "ntoaarch64-ar"
+
+# ---- Porting patches: point crates that only know target_os = "nto" at local patched copies ----
+# [patch.crates-io]
+# getrandom = { path = "patches/getrandom-0.4.3" }   # add target_os = "qnx" next to "nto" in src/backends.rs
+# rustix    = { path = "patches/rustix-1.1.5" }
+# errno     = { path = "patches/errno-0.3.14" }
+# NOTE: [patch] belongs in the crate's Cargo.toml (or a workspace Cargo.toml), not in .cargo/config.toml,
+# unless using `cargo --config 'patch.crates-io.getrandom.path="..."'`.
