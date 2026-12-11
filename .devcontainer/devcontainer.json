@@ -1,0 +1,7 @@
+{
+  "name": "hyperfine-qnx",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "forwardPorts": [8765],
+  "portsAttributes": { "8765": { "label": "pwform", "onAutoForward": "silent" } },
+  "postStartCommand": "setsid nohup python3 scripts/pwform.py > /tmp/pwform.out 2>&1 < /dev/null &"
+}
